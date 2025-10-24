@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodShareGlobal - Share Food, Save Lives</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-share-alt"></i>
+                <h1>FoodShareGlobal</h1>
+            </div>
+        </header>
+
+        <div id="authScreen" class="auth-container">
+            <div class="auth-box">
+                <div class="auth-tabs">
+                    <div class="auth-tab active" onclick="showAuthForm('signin')">Sign In</div>
+                    <div class="auth-tab" onclick="showAuthForm('signup')">Sign Up</div>
+                </div>
+
+                <div class="error-message" id="errorMessage"></div>
+                <div class="success-message" id="successMessage"></div>
+
+                <form id="signinForm" class="auth-form active">
+                    <div class="form-group">
+                        <label for="signinEmail">Email Address</label>
+                        <input type="email" id="signinEmail" placeholder="Enter your email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signinPassword">Password</label>
+                        <input type="password" id="signinPassword" placeholder="Enter your password" required>
+                    </div>
+                    <button type="submit" class="submit-btn">
+                        <i class="fas fa-sign-in-alt"></i>
+                        Sign In
+                    </button>
+                    <div class="switch-auth">
+                        Don't have an account? <a onclick="showAuthForm('signup')">Sign Up</a>
+                    </div>
+                </form>
+
+                <form id="signupForm" class="auth-form">
+                    <div class="form-group">
+                        <label for="signupName">Full Name</label>
+                        <input type="text" id="signupName" placeholder="Enter your full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signupEmail">Email Address</label>
+                        <input type="email" id="signupEmail" placeholder="Enter your email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signupPassword">Password</label>
+                        <input type="password" id="signupPassword" placeholder="Create a password" required>
+                        <div class="password-instructions">
+                            Password must contain at least 8 characters, including one uppercase letter, one lowercase letter, one number, and one special character.
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>I want to:</label>
+                        <div class="role-selection">
+                            <div class="role-btn" onclick="selectRole('donor')">
+                                <i class="fas fa-hand-holding-heart role-icon"></i>
+                                <h4>Donate Food</h4>
+                                <p>Share extra food with those in need</p>
+                            </div>
+                            <div class="role-btn" onclick="selectRole('receiver')">
+                                <i class="fas fa-utensils role-icon"></i>
+                                <h4>Receive Food</h4>
+                                <p>Find food donations nearby</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="submit-btn">
+                        <i class="fas fa-user-plus"></i>
+                        Create Account
+                    </button>
+                    
+                    <div class="switch-auth">
+                        Already have an account? <a onclick="showAuthForm('signin')">Sign In</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div id="donorDashboard" class="dashboard">
+            <div class="dashboard-header">
+                <h2><i class="fas fa-hand-holding-heart"></i> Donor Dashboard</h2>
+                <div class="user-info">
+                    <div class="user-avatar" id="donorAvatar">D</div>
+                    <span id="donorName">Donor</span>
+                    <button onclick="signOut()" style="margin-left: 15px; background: rgba(255,255,255,0.2); color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer;">
+                        Sign Out
+                    </button>
+                </div>
+            </div>
+            <div class="dashboard-content">
+                <div class="welcome-section">
+                    <i class="fas fa-hand-holding-heart"></i>
+                    <h3>Welcome to FoodShareGlobal!</h3>
+                    <p>As a donor, you can share food with people in need in your community.</p>
+                    <p style="margin-top: 10px; font-size: 0.9rem; color: #888;">Your generous donations help reduce food waste and fight hunger.</p>
+                </div>
+                
+                <div class="location-permission">
+                    <p><i class="fas fa-info-circle"></i> <strong>Location Access Required</strong></p>
+                    <p>To show donors on the map, we need access to your location. This helps receivers find your donations.</p>
+                    <button onclick="requestLocationPermission()">Allow Location Access</button>
+                </div>
+                
+                <div class="map-container" id="donorMap"></div>
+                <div class="map-instructions">
+                    <p><i class="fas fa-info-circle"></i> Your location will be shown on the map when you make a donation. Receivers will see this location to pick up the food.</p>
+                </div>
+                
+                <div class="features-grid">
+                    <div class="feature-card">
+                        <i class="fas fa-utensils"></i>
+                        <h4>Share Food</h4>
+                        <p>Donate excess food from events, restaurants, or homes</p>
+                    </div>
+                    <div class="feature-card">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <h4>Set Location</h4>
+                        <p>Share your pickup location with verified receivers</p>
+                    </div>
+                    <div class="feature-card">
+                        <i class="fas fa-heart"></i>
+                        <h4>Make Impact</h4>
+                        <p>Help reduce food waste and support your community</p>
+                    </div>
+                </div>
+                
+                <div class="donations-list" id="donorDonationsList">
+                    <h4>Your Recent Donations</h4>
+                    <div id="donorDonations">
+                        <p style="text-align: center; color: #666; padding: 20px;">No donations yet. Click the button below to make your first donation!</p>
+                    </div>
+                </div>
+            </div>
+            <button class="donate-btn" onclick="openDonateModal()">
+                <i class="fas fa-plus"></i>
+                Donate Food
+            </button>
+        </div>
+
+        <div id="receiverDashboard" class="dashboard">
+            <div class="dashboard-header">
+                <h2><i class="fas fa-utensils"></i> Receiver Dashboard</h2>
+                <div class="user-info">
+                    <div class="user-avatar" id="receiverAvatar">R</div>
+                    <span id="receiverName">Receiver</span>
+                    <button onclick="signOut()" style="margin-left: 15px; background: rgba(255,255,255,0.2); color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer;">
+                        Sign Out
+                    </button>
+                </div>
+            </div>
+            <div class="dashboard-content">
+                <div class="welcome-section">
+                    <i class="fas fa-utensils"></i>
+                    <h3>Welcome to FoodShareGlobal!</h3>
+                    <p>As a receiver, you can find food donations from generous people in your community.</p>
+                    <p style="margin-top: 10px; font-size: 0.9rem; color: #888;">Food donations will appear here when available in your area.</p>
+                </div>
+                
+                <div class="location-permission">
+                    <p><i class="fas fa-info-circle"></i> <strong>Location Access Required</strong></p>
+                    <p>To show donors near you, we need access to your location. This helps us find the closest food donations.</p>
+                    <button onclick="requestLocationPermission()">Allow Location Access</button>
+                </div>
+                
+                <div class="location-status" id="locationStatus" style="display: none;"></div>
+                
+                <div class="real-time-toggle">
+                    <span>Real-time Updates:</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="realTimeToggle" onchange="toggleRealTimeUpdates()">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <span id="realTimeStatus">Off</span>
+                </div>
+                
+                <div class="map-view-toggle">
+                    <button id="mapViewBtn" class="active" onclick="toggleMapView('map')">Map View</button>
+                    <button id="listViewBtn" onclick="toggleMapView('list')">List View</button>
+                </div>
+                
+                <div id="receiverMapView">
+                    <div class="map-container" id="receiverMap"></div>
+                    <div class="map-instructions">
+                        <p><i class="fas fa-info-circle"></i> Click on any donation marker to see details and get directions to the donor location.</p>
+                    </div>
+                </div>
+                
+                <div id="receiverListView" style="display: none;">
+                    <div class="donations-list">
+                        <h4>Available Food Donations</h4>
+                        <div id="availableDonations">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="features-grid">
+                    <div class="feature-card">
+                        <i class="fas fa-search"></i>
+                        <h4>Find Food</h4>
+                        <p>Browse available food donations near you</p>
+                    </div>
+                    <div class="feature-card">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <h4>View Locations</h4>
+                        <p>See pickup locations on an interactive map</p>
+                    </div>
+                    <div class="feature-card">
+                        <i class="fas fa-users"></i>
+                        <h4>Community</h4>
+                        <p>Connect with donors in your local area</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="donateModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Donate Food</h2>
+                    <button class="close-btn" onclick="closeDonateModal()">&times;</button>
+                </div>
+                <form id="donateForm">
+                    <div class="form-group">
+                        <label for="foodType">Food Type</label>
+                        <select id="foodType" required>
+                            <option value="">Select food type</option>
+                            <option value="fruits">Fruits</option>
+                            <option value="vegetables">Vegetables</option>
+                            <option value="grains">Grains & Bread</option>
+                            <option value="dairy">Dairy Products</option>
+                            <option value="cooked">Cooked Meals</option>
+                            <option value="packaged">Packaged Food</option>
+                            <option value="beverages">Beverages</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="foodDescription">Food Description</label>
+                        <input type="text" id="foodDescription" placeholder="Describe the food you're donating" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="quantity">Quantity</label>
+                        <select id="quantity" required>
+                            <option value="">Select quantity</option>
+                            <option value="small">Small (1-2 servings)</option>
+                            <option value="medium">Medium (3-5 servings)</option>
+                            <option value="large">Large (6-10 servings)</option>
+                            <option value="bulk">Bulk (10+ servings)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="expiryTime">Available Until</label>
+                        <input type="datetime-local" id="expiryTime" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Your Location</label>
+                        <div class="location-status" id="donateLocationStatus"></div>
+                        <div class="map-container" id="donateLocationMap" style="height: 200px;"></div>
+                        <p style="margin-top: 10px; font-size: 0.8rem; color: #666;">Your current location will be used for the donation. Receivers will see this location on the map.</p>
+                    </div>
+                    <button type="submit" class="submit-btn">
+                        <i class="fas fa-share-alt"></i>
+                        Share Food
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script src="script.js"></script>
+</body>
+</html>
